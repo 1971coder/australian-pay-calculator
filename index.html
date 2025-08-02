@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Australian Pay Calculator - 2024-25</title>
+    <meta name="description" content="Calculate your Australian take-home pay using current 2024-25 tax brackets and Medicare levy">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .calculate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .results {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 30px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .results h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .result-item {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #666;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .result-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+            margin-top: 5px;
+        }
+
+        .take-home {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+        }
+
+        .take-home .result-label {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .take-home .result-value {
+            color: white;
+            font-size: 36px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .form-grid, .results-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .take-home .result-value {
+                font-size: 28px;
+            }
+        }
+
+        .error {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .info {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        .info h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .info p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Australian Pay Calculator</h1>
+        <p class="subtitle">Calculate your take-home pay using 2024-25 tax brackets</p>
+
+        <form id="payCalculator">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="salary">Annual Salary ($)</label>
+                    <input type="number" id="salary" placeholder="e.g. 80000" min="0" step="1" required>
+                    <div class="error" id="salaryError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="payFrequency">Pay Frequency</label>
+                    <select id="payFrequency" required>
+                        <option value="weekly">Weekly</option>
+                        <option value="fortnightly" selected>Fortnightly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="annually">Annually</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="calculate-btn">Calculate Take-Home Pay</button>
+        </form>
+
+        <div id="results" class="results">
+            <h2>Your Pay Breakdown</h2>
+            <div class="results-grid">
+                <div class="result-item">
+                    <div class="result-label">Gross Pay</div>
+                    <div class="result-value" id="grossPay">$0</div>
+                </div>
+
+                <div class="result-item">
+                    <div class="result-label">Income Tax</div>
+                    <div class="result-value" id="incomeTax">$0</div>
+                </div>
+
+                <div class="result-item">
+                    <div class="result-label">Medicare Levy</div>
+                    <div class="result-value" id="medicareLevy">$0</div>
+                </div>
+
+                <div class="result-item">
+                    <div class="result-label">Total Deductions</div>
+                    <div class="result-value" id="totalDeductions">$0</div>
+                </div>
+
+                <div class="result-item take-home">
+                    <div class="result-label">Take-Home Pay</div>
+                    <div class="result-value" id="takeHomePay">$0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info">
+            <h3>About This Calculator</h3>
+            <p>This calculator uses the 2024-25 Australian tax brackets and Medicare levy (2%). It provides estimates for residents and does not include HECS-HELP, superannuation, or state-based taxes. For accurate tax advice, consult a qualified accountant or the Australian Tax Office.</p>
+        </div>
+    </div>
+
+    <script>
+        // 2024-25 Australian Tax Brackets
+        const TAX_BRACKETS = [
+            { min: 0, max: 18200, rate: 0 },
+            { min: 18201, max: 45000, rate: 0.19 },
+            { min: 45001, max: 120000, rate: 0.325 },
+            { min: 120001, max: 180000, rate: 0.37 },
+            { min: 180001, max: Infinity, rate: 0.45 }
+        ];
+
+        const MEDICARE_LEVY_RATE = 0.02;
+        const MEDICARE_LEVY_THRESHOLD = 29207;
+
+        function calculateIncomeTax(annualSalary) {
+            let tax = 0;
+
+            for (const bracket of TAX_BRACKETS) {
+                if (annualSalary > bracket.min) {
+                    const taxableInBracket = Math.min(annualSalary, bracket.max) - bracket.min + 1;
+                    tax += taxableInBracket * bracket.rate;
+                }
+            }
+
+            return Math.round(tax * 100) / 100;
+        }
+
+        function calculateMedicareLevy(annualSalary) {
+            if (annualSalary <= MEDICARE_LEVY_THRESHOLD) {
+                return 0;
+            }
+            return Math.round(annualSalary * MEDICARE_LEVY_RATE * 100) / 100;
+        }
+
+        function calculatePay(annualSalary, frequency) {
+            const incomeTax = calculateIncomeTax(annualSalary);
+            const medicareLevy = calculateMedicareLevy(annualSalary);
+            const totalDeductions = incomeTax + medicareLevy;
+            const netAnnualPay = annualSalary - totalDeductions;
+
+            let divisor;
+            switch (frequency) {
+                case 'weekly':
+                    divisor = 52;
+                    break;
+                case 'fortnightly':
+                    divisor = 26;
+                    break;
+                case 'monthly':
+                    divisor = 12;
+                    break;
+                case 'annually':
+                    divisor = 1;
+                    break;
+                default:
+                    divisor = 26;
+            }
+
+            return {
+                grossPay: Math.round((annualSalary / divisor) * 100) / 100,
+                incomeTax: Math.round((incomeTax / divisor) * 100) / 100,
+                medicareLevy: Math.round((medicareLevy / divisor) * 100) / 100,
+                totalDeductions: Math.round((totalDeductions / divisor) * 100) / 100,
+                takeHomePay: Math.round((netAnnualPay / divisor) * 100) / 100
+            };
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-AU', {
+                style: 'currency',
+                currency: 'AUD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        function validateSalary(salary) {
+            if (!salary || salary < 0) {
+                return 'Please enter a valid salary amount';
+            }
+            if (salary > 10000000) {
+                return 'Salary amount seems unusually high';
+            }
+            return null;
+        }
+
+        function displayResults(results) {
+            document.getElementById('grossPay').textContent = formatCurrency(results.grossPay);
+            document.getElementById('incomeTax').textContent = formatCurrency(results.incomeTax);
+            document.getElementById('medicareLevy').textContent = formatCurrency(results.medicareLevy);
+            document.getElementById('totalDeductions').textContent = formatCurrency(results.totalDeductions);
+            document.getElementById('takeHomePay').textContent = formatCurrency(results.takeHomePay);
+
+            document.getElementById('results').classList.add('show');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        document.getElementById('payCalculator').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Clear previous errors
+            document.getElementById('salaryError').textContent = '';
+
+            // Get form values
+            const salary = parseFloat(document.getElementById('salary').value);
+            const frequency = document.getElementById('payFrequency').value;
+
+            // Validate input
+            const salaryError = validateSalary(salary);
+            if (salaryError) {
+                document.getElementById('salaryError').textContent = salaryError;
+                return;
+            }
+
+            // Calculate and display results
+            const results = calculatePay(salary, frequency);
+            displayResults(results);
+        });
+
+        // Auto-calculate on input change (debounced)
+        let debounceTimer;
+        document.getElementById('salary').addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                const salary = parseFloat(this.value);
+                if (salary && salary > 0) {
+                    const frequency = document.getElementById('payFrequency').value;
+                    const results = calculatePay(salary, frequency);
+                    displayResults(results);
+                }
+            }, 500);
+        });
+
+        document.getElementById('payFrequency').addEventListener('change', function() {
+            const salary = parseFloat(document.getElementById('salary').value);
+            if (salary && salary > 0) {
+                const results = calculatePay(salary, this.value);
+                displayResults(results);
+            }
+        });
+    </script>
+</body>
+</html>
